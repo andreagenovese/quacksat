@@ -17,6 +17,7 @@ use quacksat_core::playback::Player;
 use quacksat_core::listen::TAIL_FRAMES;
 use quacksat_core::robotd::{Control, Lane};
 use quacksat_core::thinking::ThinkingPose;
+use quacksat_core::voice::{self, Voice};
 use quacksat_core::wake::WakeDetector;
 use serde_json::{Value, json};
 
@@ -64,6 +65,7 @@ pub fn serve(config: &Config, mut deps: Deps) -> anyhow::Result<()> {
             Err(e) => tracing::warn!(%peer, error = %e, "connection failed"),
         }
         deps.player.stop();
+        voice::set(Voice::Idle);
         // Frames that piled up while nobody consumed them are stale.
         while deps.frames.try_recv().is_ok() {}
     }
@@ -129,6 +131,7 @@ fn event_loop(
             );
             pose.end(&mut deps.lane.control);
             sad_ack(deps);
+            voice::set(Voice::Idle);
         }
 
         // Poll server events first, then mic frames, so a transcript stops
@@ -186,6 +189,7 @@ fn handle_event(
             *mode = Mode::Paused;
             pose.end(&mut deps.lane.control);
             deps.player.stop();
+            voice::set(Voice::Idle);
             tracing::info!("satellite paused by home assistant");
         }
         "ping" => write_event(writer, &Event::new("pong", event.data.clone()))?,
@@ -203,9 +207,11 @@ fn handle_event(
             if !text.is_empty() {
                 pose.begin();
             }
+            voice::set(if text.is_empty() { Voice::Idle } else { Voice::Processing });
         }
         "audio-start" => {
             pose.end(&mut deps.lane.control);
+            voice::set(Voice::Responding);
             let rate = event
                 .data
                 .get("rate")
@@ -229,6 +235,7 @@ fn handle_event(
             while deps.frames.try_recv().is_ok() {}
             deps.detector.reset();
             write_event(writer, &Event::new("played", Value::Null))?;
+            voice::set(Voice::Idle);
             tracing::info!("tts played");
         }
         "error" => {
@@ -242,6 +249,7 @@ fn handle_event(
                 *mode = Mode::Waiting;
                 deps.detector.reset();
             }
+            voice::set(Voice::Idle);
         }
         other => tracing::debug!(event = other, "ignored wyoming event"),
     }
@@ -306,6 +314,7 @@ fn handle_frame(
                 )?;
                 write_event(writer, &Event::new("audio-start", audio_format()))?;
                 *mode = Mode::Streaming;
+                voice::set(Voice::Listening);
                 for buffered in preroll.drain(..) {
                     write_chunk(writer, &buffered)?;
                 }

@@ -21,6 +21,7 @@ use tungstenite::stream::MaybeTlsStream;
 use tungstenite::{Message, WebSocket};
 
 use quacksat_core::tools::{self, Robot};
+use quacksat_core::voice::{self, Voice};
 
 pub struct Deps<'a> {
     pub config: &'a Config,
@@ -95,6 +96,18 @@ pub fn run_session(mut ws: Ws, deps: &mut Deps) -> anyhow::Result<()> {
     let mut says_sent: u64 = 0;
 
     loop {
+        // Where the turn stands follows from the session's own state,
+        // read once per pass (at most 50 ms apart).
+        voice::set(if playing_tts {
+            Voice::Responding
+        } else if mic == Mic::Streaming {
+            Voice::Listening
+        } else if pose.waited().is_some() {
+            Voice::Processing
+        } else {
+            Voice::Idle
+        });
+
         // 1. Socket first, so listen.stop / tool calls beat mic frames.
         match ws.read() {
             Ok(Message::Text(text)) => {

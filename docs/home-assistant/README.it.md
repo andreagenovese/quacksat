@@ -77,6 +77,7 @@ Con il nodo `quacksat` e i nomi in italiano:
 | `sensor.quacksat_battery`, `binary_sensor.quacksat_problem`, `sensor.quacksat_mode` | batteria %, salute (il motivo come attributo), modo |
 | `sensor.quacksat_where`, `sensor.quacksat_journey` | con la navigazione: il posto più vicino, lo stato del viaggio |
 | `sensor.quacksat_last_answer` | la risposta all'ultimo comando, come la direbbe la papera |
+| `sensor.quacksat_voice` | a che punto è il turno vocale, con le parole di Assist: `idle`, `listening`, `processing`, `responding` — con ogni backend, così `direct` e `agent` mostrano quello che un satellite mostra in Assist |
 
 Ogni movimento è un impulso: una pressione cammina per qualche secondo e
 si ferma. Una pressione mentre la papera cammina, o mentre è in corso un
@@ -133,10 +134,20 @@ Con `base_topic = "quacksat"` e il nodo `quacksat`:
 | `quacksat/quacksat/cmd/<comando>` | alla papera | `forward`, `turn_left`, `turn_right`, `stop`, `head_center`: qualunque cosa non vuota; `head_pitch`/`_yaw`/`_roll`: un numero; `skill`: il nome di una skill; `sound`: un tag; `go_to`: un posto così come è stato detto |
 | `quacksat/quacksat/result/<comando>` | dalla papera | `{"ok": true, …}` oppure `{"ok": false, "error": "…", "detail": "…"}`, non retained |
 | `quacksat/quacksat/state` | dalla papera | un solo documento JSON, retained: `battery`, `volts`, `healthy`, `reason`, `mode`, `walking`, e con la navigazione `place`, `at_place`, `journey`, `journey_reason` |
+| `quacksat/quacksat/voice` | dalla papera | `idle`, `listening`, `processing` o `responding`, retained, pubblicato appena cambia |
 | `quacksat/quacksat/availability`, `…/robot` | dalla papera | `online` / `offline`: quacksat stesso, e la sua linea verso il robot |
 
 I comandi non vengono mai eseguiti se retained, né se vuoti (è un
 messaggio retained che viene cancellato), e le pressioni non si accodano.
+
+Il sensore della voce è quello che un'automazione segue per reagire
+alla conversazione della papera — per esempio un pannello a parete che
+viene in primo piano mentre parli: un trigger su `sensor.quacksat_voice`
+(o sul topic) che inoltra lo stato, come si farebbe con un'entità
+`assist_satellite`. Con il backend `direct` imposta anche `[direct]
+name`: arriva all'agente nel campo standard `user` delle chat
+completions, così l'agente distingue i satelliti (il bridge manda allo
+stesso modo il nome della papera che parla).
 
 ## Provarlo senza la papera
 

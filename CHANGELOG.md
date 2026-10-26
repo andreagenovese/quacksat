@@ -11,6 +11,20 @@ MuJoCo twin of the Microduck — never yet on a physical duck.
 
 ## [Unreleased]
 
+### Added
+
+- **The voice turn's state on the Home Assistant device**: a `voice`
+  sensor (`sensor.<node>_voice`) on its own retained topic
+  `<base>/<node>/voice`, published as soon as it changes, with Assist's
+  own words — `idle`, `listening`, `processing`, `responding` — on every
+  backend: an automation (a wall panel coming to the front while you
+  talk) follows the duck in `direct` and `agent` as it follows any
+  satellite in Assist.
+- **The satellite's name in the chat completions' `user` field**: `direct`
+  sends `[direct] name` (new key; also the MQTT node when `[mqtt] node`
+  is empty), the reference bridge the name of the duck that is speaking,
+  so the agent behind the endpoint can tell the satellites apart.
+
 ## [0.1.0-rc2] - 2026-10-10
 
 The duck's body in Home Assistant: the second release candidate. Its
