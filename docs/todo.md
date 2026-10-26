@@ -62,3 +62,14 @@ Open work on quacksat. Italian copy: [todo.it.md](todo.it.md).
       sentence may need an add-on restart), checked on a real add-on;
       and the manual steps' lack of a cliff guard, once the duck has
       legs.
+- [ ] 2026-10-26: **the satellite's voice state and its name, for
+      clients that follow a conversation** (e.g. a wall panel that shows
+      the conversation while you talk and lets you pick the chat you
+      talk into): a `voice` sensor on the MQTT device on every backend,
+      with Home Assistant's `assist_satellite` words (idle, listening,
+      processing, responding), so a Home Assistant automation sees the
+      duck wake in `direct` and `agent` too, as it already does in
+      `wyoming`; and the standard `user` field of chat completions set to
+      the satellite's name in `direct` (the reference bridge: the name of
+      the duck that is speaking), so the agent knows which satellite a
+      turn comes from and can keep a conversation per satellite.
