@@ -196,7 +196,9 @@ class Services:
         )
         return json.loads(data).get("text", "").strip()
 
-    async def complete(self, messages, tools):
+    async def complete(self, messages, tools, user=""):
+        # `user`: the name of the duck that is speaking, in the standard
+        # field, so the agent behind the endpoint can tell the ducks apart.
         if self.fake:
             # First round: exercise the tool path; then a canned reply.
             if not any(m.get("role") == "tool" for m in messages):
@@ -206,6 +208,8 @@ class Services:
         payload = {"model": llm["model"], "messages": messages}
         if tools and llm["tool_calling"]:
             payload["tools"] = tools
+        if user.strip():
+            payload["user"] = user.strip()
         data = await asyncio.to_thread(
             http_json,
             f"{llm['base_url'].rstrip('/')}/chat/completions",
@@ -326,7 +330,7 @@ class Session:
         reply = None
         for _ in range(llm["max_tool_rounds"]):
             messages = [{"role": "system", "content": llm["system_prompt"]}] + self.history
-            content, tool_calls = await self.services.complete(messages, self.openai_tools())
+            content, tool_calls = await self.services.complete(messages, self.openai_tools(), self.name)
             if not tool_calls:
                 reply = content
                 break

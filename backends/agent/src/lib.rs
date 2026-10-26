@@ -45,6 +45,7 @@ pub fn run(config: &Config, frames: mpsc::Receiver<Vec<i16>>) -> anyhow::Result<
                     Err(e) => tracing::warn!(error = %e, "session failed"),
                 }
                 player.stop();
+                quacksat_core::voice::set(quacksat_core::voice::Voice::Idle);
                 detector.reset();
                 while frames.try_recv().is_ok() {}
             }

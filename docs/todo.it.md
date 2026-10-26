@@ -65,15 +65,16 @@ Lavoro aperto su quacksat. Copia inglese: [todo.md](todo.md).
       dell'add-on), verificato su un add-on vero; e la mancanza di una
       guardia del dirupo nei passi manuali, quando la papera avrà le
       gambe.
-- [ ] 2026-10-26: **lo stato della voce del satellite e il suo nome, per
-      i client che seguono una conversazione** (per esempio un pannello a
-      parete che mostra la conversazione mentre parli e fa scegliere la
-      chat in cui parlare): un sensore `voice` sul dispositivo MQTT con
-      ogni backend, con le parole di `assist_satellite` di Home Assistant
-      (idle, listening, processing, responding), così un'automazione di
-      Home Assistant vede la papera svegliarsi anche in `direct` e
-      `agent`, come già succede in `wyoming`; e il campo standard `user`
-      delle chat completions impostato al nome del satellite in `direct`
-      (nel bridge di riferimento: il nome della papera che sta parlando),
-      così l'agente sa da quale satellite arriva un turno e può tenere
-      una conversazione per satellite.
+- [x] 2026-10-26 → fatto il 2026-10-26: **lo stato della voce del
+      satellite e il suo nome, per i client che seguono una
+      conversazione** (per esempio un pannello a parete che mostra la
+      conversazione mentre parli e fa scegliere la chat in cui parlare).
+      `quacksat_core::voice`: i backend impostano a che punto è il
+      turno, il thread MQTT lo pubblica su `<base>/<node>/voice`
+      (retained, subito) e il dispositivo ha un sensore `voice`
+      (`sensor.<node>_voice`, un enum con le parole di `assist_satellite`
+      di Home Assistant: idle, listening, processing, responding) con
+      ogni backend. Il campo standard `user` delle chat completions porta
+      `[direct] name` in `direct` (chiave nuova, anche il nodo MQTT quando
+      `[mqtt] node` è vuoto) e il nome della papera che parla nel bridge
+      di riferimento.

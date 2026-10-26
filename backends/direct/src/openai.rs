@@ -62,16 +62,16 @@ pub fn transcribe(stt: &SttService, wav: Vec<u8>) -> anyhow::Result<String> {
         .to_string())
 }
 
-/// One chat-completions round. Returns (content, tool_calls).
+/// One chat-completions round. Returns (content, tool_calls). `user` is
+/// the satellite's name, in the standard field: an agent behind the
+/// endpoint can tell the satellites apart and keep a conversation each.
 pub fn complete(
     llm: &LlmService,
     messages: &[Value],
     tools: Option<&Value>,
+    user: &str,
 ) -> anyhow::Result<(Option<String>, Vec<Value>)> {
-    let mut payload = json!({"model": llm.model, "messages": messages});
-    if let Some(tools) = tools {
-        payload["tools"] = tools.clone();
-    }
+    let payload = completion_payload(llm, messages, tools, user);
     let url = format!("{}/chat/completions", llm.base_url.trim_end_matches('/'));
     let mut request = agent(180)
         .post(&url)
@@ -132,6 +132,17 @@ pub fn synthesize(tts: &TtsService, text: &str) -> anyhow::Result<(Vec<i16>, u32
     Ok((pcm?, spec.sample_rate, spec.channels))
 }
 
+fn completion_payload(llm: &LlmService, messages: &[Value], tools: Option<&Value>, user: &str) -> Value {
+    let mut payload = json!({"model": llm.model, "messages": messages});
+    if let Some(tools) = tools {
+        payload["tools"] = tools.clone();
+    }
+    if !user.trim().is_empty() {
+        payload["user"] = json!(user.trim());
+    }
+    payload
+}
+
 /// Wrap 16 kHz mono PCM into a WAV container for the STT upload.
 pub fn pcm_to_wav(pcm: &[i16], rate: u32) -> Vec<u8> {
     let spec = hound::WavSpec {
@@ -184,6 +195,17 @@ mod tests {
         let tools = openai_tools(&catalog);
         assert_eq!(tools[0]["function"]["name"], "robot_get_frame");
         assert_eq!(tools[0]["type"], "function");
+    }
+
+    #[test]
+    fn the_satellite_name_goes_in_the_user_field() {
+        let llm = LlmService::default();
+        let messages = [json!({"role": "user", "content": "ciao"})];
+        let payload = completion_payload(&llm, &messages, None, " duck-kitchen ");
+        assert_eq!(payload["user"], "duck-kitchen");
+        assert!(payload.get("tools").is_none());
+        let payload = completion_payload(&llm, &messages, None, "");
+        assert!(payload.get("user").is_none());
     }
 
     #[test]

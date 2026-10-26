@@ -21,6 +21,7 @@ use quacksat_core::config::Config;
 use quacksat_core::playback::Player;
 use quacksat_core::thinking::ThinkingPose;
 use quacksat_core::tools::{self, Robot};
+use quacksat_core::voice::{self, Voice};
 use quacksat_core::listen::{Listened, Listening};
 use quacksat_core::wake;
 use serde_json::{Value, json};
@@ -74,6 +75,7 @@ pub fn run(config: &Config, frames: mpsc::Receiver<Vec<i16>>) -> anyhow::Result<
         let Ok(frame) = frames.recv() else {
             anyhow::bail!("capture channel closed");
         };
+        voice::set(Voice::Idle);
         // A sentence of its own — how a journey ended, why it walks —
         // said here, between turns, never over anyone (half-duplex).
         if let Some(event) = announcer.as_ref().and_then(Announcer::next) {
@@ -158,6 +160,7 @@ fn record_utterance(
 ) -> anyhow::Result<Option<Vec<i16>>> {
     let mut listening = Listening::new();
     let mut audio: Vec<i16> = Vec::new();
+    voice::set(Voice::Listening);
 
     loop {
         let Ok(frame) = frames.recv() else {
@@ -193,6 +196,7 @@ fn run_turn_posed(
 ) -> anyhow::Result<Option<String>> {
     let stop = AtomicBool::new(false);
     let acting = AtomicBool::new(false);
+    voice::set(Voice::Processing);
     std::thread::scope(|scope| {
         scope.spawn(|| {
             let mut pose = ThinkingPose::from_config(&config.thinking);
@@ -245,7 +249,7 @@ fn run_turn(
     for _ in 0..llm.max_tool_rounds {
         let mut messages = vec![json!({"role": "system", "content": llm.system_prompt})];
         messages.extend(history.iter().cloned());
-        let (content, tool_calls) = openai::complete(llm, &messages, tools)?;
+        let (content, tool_calls) = openai::complete(llm, &messages, tools, &config.direct.name)?;
         if tool_calls.is_empty() {
             reply = content;
             break;
@@ -308,6 +312,7 @@ fn speak(config: &Config, player: &mut Player, text: &str) {
         }
     };
     tracing::info!(rate, channels, "tts playback starting");
+    voice::set(Voice::Responding);
     if let Err(e) = player.begin_stream(rate, channels) {
         tracing::warn!(error = %e, "speaker unavailable — tts dropped");
         return;

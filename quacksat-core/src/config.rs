@@ -176,6 +176,10 @@ impl Default for ThinkingConfig {
 #[derive(Debug, Clone, Default, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct DirectConfig {
+    /// The satellite's name, sent in the chat completions' standard
+    /// `user` field so the agent can tell the satellites apart; also the
+    /// MQTT node when `[mqtt] node` is empty. Empty = not sent.
+    pub name: String,
     pub llm: LlmService,
     pub stt: SttService,
     pub tts: TtsService,
@@ -413,7 +417,8 @@ impl Config {
             match self.backend {
                 Backend::Wyoming => self.wyoming.name.as_str(),
                 Backend::Agent => self.agent.name.as_str(),
-                _ => "",
+                Backend::Direct => self.direct.name.as_str(),
+                Backend::None => "",
             },
         ]
         .into_iter()
@@ -466,6 +471,8 @@ mod tests {
         assert_eq!(config.mqtt_node(), "duck_kitchen");
         let config: Config = toml::from_str("backend = \"direct\"").unwrap();
         assert_eq!(config.mqtt_node(), "quacksat");
+        let config: Config = toml::from_str("backend = \"direct\"\n[direct]\nname = \"duck-kitchen\"").unwrap();
+        assert_eq!(config.mqtt_node(), "duck_kitchen");
         let config: Config = toml::from_str("backend = \"agent\"\n[mqtt]\nnode = \"papera-1\"").unwrap();
         assert_eq!(config.mqtt_node(), "papera_1");
     }

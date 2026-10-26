@@ -74,6 +74,7 @@ With the node `quacksat` and the Italian names:
 | `sensor.quacksat_battery`, `binary_sensor.quacksat_problem`, `sensor.quacksat_mode` | battery %, health (the reason as an attribute), mode |
 | `sensor.quacksat_where`, `sensor.quacksat_journey` | with the navigation: the nearest place, the journey's state |
 | `sensor.quacksat_last_answer` | the last command's answer, as the duck would say it |
+| `sensor.quacksat_voice` | where the voice turn stands, in Assist's own words: `idle`, `listening`, `processing`, `responding` — on every backend, so `direct` and `agent` show what a satellite shows in Assist |
 
 Every motion is an impulse: a press walks for a few seconds and stops.
 A press while the duck is walking, or while a journey runs, is refused,
@@ -128,10 +129,19 @@ With `base_topic = "quacksat"` and the node `quacksat`:
 | `quacksat/quacksat/cmd/<command>` | to the duck | `forward`, `turn_left`, `turn_right`, `stop`, `head_center`: anything non-empty; `head_pitch`/`_yaw`/`_roll`: a number; `skill`: a skill name; `sound`: a tag; `go_to`: a place as spoken |
 | `quacksat/quacksat/result/<command>` | from the duck | `{"ok": true, …}` or `{"ok": false, "error": "…", "detail": "…"}`, not retained |
 | `quacksat/quacksat/state` | from the duck | one JSON document, retained: `battery`, `volts`, `healthy`, `reason`, `mode`, `walking`, and with the navigation `place`, `at_place`, `journey`, `journey_reason` |
+| `quacksat/quacksat/voice` | from the duck | `idle`, `listening`, `processing` or `responding`, retained, published as soon as it changes |
 | `quacksat/quacksat/availability`, `…/robot` | from the duck | `online` / `offline`: quacksat itself, and its line to the robot |
 
 Commands are never acted on when retained, nor when empty (that is a
 retained message being cleared), and presses do not queue.
+
+The voice sensor is what an automation follows to react to the duck's
+conversation — a wall panel that comes to the front while you talk, for
+one: trigger on `sensor.quacksat_voice` (or on the topic) and forward
+the state, as you would an `assist_satellite` entity's. With the
+`direct` backend set `[direct] name` too: it reaches the agent in the
+chat completions' standard `user` field, so the agent can tell the
+satellites apart (the bridge sends the speaking duck's name the same way).
 
 ## Trying it without the duck
 

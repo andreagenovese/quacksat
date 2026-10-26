@@ -6,7 +6,8 @@
 //! Two threads. This one owns the broker socket: it reads commands,
 //! answers `stop` itself, hands everything else to the worker
 //! ([`worker`]), and publishes what comes back — results, the state the
-//! sensors read, the discovery payload when the lists change. The worker
+//! sensors read, the discovery payload when the lists change, and the
+//! voice turn's state as soon as it changes (`crate::voice`). The worker
 //! owns the robot's lanes.
 //!
 //! The rules of ADR 0007 §4, enforced here: a retained command is
@@ -84,6 +85,9 @@ impl Topics {
     }
     fn state(&self) -> String {
         format!("{}/state", self.base)
+    }
+    fn voice(&self) -> String {
+        format!("{}/voice", self.base)
     }
     fn commands(&self) -> String {
         format!("{}/cmd/+", self.base)
@@ -186,6 +190,8 @@ fn session(config: &Config, topics: &Topics, jobs: &Sender<Job>, out: &Receiver<
     let mut last_ping = Instant::now();
     let mut next_poll = Instant::now();
     let mut poll_pending = false;
+    // `None` on every connect, so the broker gets the current one.
+    let mut voice: Option<crate::voice::Voice> = None;
 
     loop {
         while let Ok(message) = out.try_recv() {
@@ -209,6 +215,14 @@ fn session(config: &Config, topics: &Topics, jobs: &Sender<Job>, out: &Receiver<
                     client.publish(&topics.robot(), robot.as_bytes(), true)?;
                 }
             }
+        }
+
+        // Checked on every pass (a read waits at most 200 ms): a panel
+        // follows the turn as it happens, not at the next poll.
+        let now = crate::voice::get();
+        if voice != Some(now) {
+            client.publish(&topics.voice(), now.as_str().as_bytes(), true)?;
+            voice = Some(now);
         }
 
         if let Some(Packet::Publish { topic, payload, retain }) = client.read()?

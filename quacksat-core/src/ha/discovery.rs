@@ -147,6 +147,13 @@ pub fn components(device: &Device, lists: &Lists) -> BTreeMap<String, Value> {
         "val_tpl": "{{ 'ok' if value_json.ok else value_json.error }}",
         "ic": "mdi:message-reply-text",
     }));
+    // Where the voice turn stands, in Home Assistant's `assist_satellite`
+    // words, on a topic of its own: it changes at once, not at the poll.
+    sensor("voice", "sensor", pick("voce", "voice"), json!({
+        "stat_t": format!("{}/voice", device.base),
+        "dev_cla": "enum", "ops": crate::voice::STATES,
+        "ic": "mdi:account-voice",
+    }));
     sensor("mode", "sensor", pick("modo", "mode"), json!({
         "val_tpl": "{{ value_json.mode }}", "ic": "mdi:walk",
     }));
@@ -252,6 +259,18 @@ mod tests {
         assert!(!second.contains_key("place_camera_da_letto"));
         assert_eq!(payload["dev"]["sa"], "Soggiorno");
         assert_eq!(payload["avty_mode"], "all");
+    }
+
+    #[test]
+    fn the_voice_sensor_reads_its_own_topic() {
+        let components = components(&device(Lang::It), &Lists::default());
+        let voice = &components["voice"];
+        assert_eq!(voice["p"], "sensor");
+        assert_eq!(voice["stat_t"], "quacksat/duck/voice");
+        assert_eq!(voice["uniq_id"], "duck_voice");
+        assert_eq!(voice["default_entity_id"], "sensor.duck_voice");
+        assert_eq!(voice["ops"], json!(["idle", "listening", "processing", "responding"]));
+        assert!(voice.get("val_tpl").is_none());
     }
 
     #[test]

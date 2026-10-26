@@ -12,6 +12,20 @@ MuJoCo del Microduck — mai ancora su un'anatra fisica.
 
 ## [Unreleased]
 
+### Aggiunto
+
+- **Lo stato del turno vocale sul dispositivo Home Assistant**: un
+  sensore `voice` (`sensor.<node>_voice`) su un topic retained tutto
+  suo, `<base>/<node>/voice`, pubblicato appena cambia, con le parole di
+  Assist — `idle`, `listening`, `processing`, `responding` — con ogni
+  backend: un'automazione (un pannello a parete che viene davanti mentre
+  parli) segue la papera in `direct` e `agent` come segue qualsiasi
+  satellite in Assist.
+- **Il nome del satellite nel campo `user` delle chat completions**:
+  `direct` manda `[direct] name` (chiave nuova; anche il nodo MQTT quando
+  `[mqtt] node` è vuoto), il bridge di riferimento il nome della papera
+  che parla, così l'agente dietro l'endpoint distingue i satelliti.
+
 ## [0.1.0-rc2] - 2026-10-10
 
 Il corpo della papera in Home Assistant: la seconda release candidate.

@@ -19,4 +19,5 @@ pub mod robotd;
 pub mod thinking;
 pub mod tools;
 pub mod vad;
+pub mod voice;
 pub mod wake;

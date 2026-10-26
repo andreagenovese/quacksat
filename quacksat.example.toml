@@ -114,6 +114,13 @@ password = ""
 step_s = 2.0
 turn_s = 2.0
 
+[direct]
+# The satellite's name (direct backend): sent in the chat completions'
+# standard `user` field, so an agent behind the endpoint can tell the
+# satellites apart and keep a conversation each; also the MQTT node when
+# [mqtt] node is empty. Empty: not sent.
+# name = "duck-kitchen"
+
 [direct.llm]
 # Any /chat/completions endpoint (OpenAI, a local ollama, ...).
 base_url = "http://localhost:11434/v1"
