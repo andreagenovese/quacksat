@@ -95,9 +95,10 @@ twin of the Microduck. On-robot validation is pending — December 2026.
   `/run/quack-nav/nav.sock` (NDJSON JSON-RPC, robotd's own wire). quacksat
   probes that socket at startup: if a daemon answers, its tools are
   announced beside the satellite's own; if none does, the duck listens
-  and answers but cannot be sent anywhere, and says so. The two repos
-  share no code — only robotd's protocol — so neither has to be cloned
-  to install the other. What the navigation does, and three weeks of
+  and answers but cannot be sent anywhere, and says so. The satellite
+  speaks to it through quack-nav's own client crate (`quack-nav-client`,
+  on its protocol crate), so the wire is written once, in quacknav; it
+  says hello first and logs the daemon's protocol version What the navigation does, and three weeks of
   measurements on the MuJoCo twin, are documented in that repo.
 - A browser page for the duck's daemons is a third repo,
   [quack-control](https://github.com/andreagenovese/quack-control): the

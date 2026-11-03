@@ -11,6 +11,17 @@ MuJoCo twin of the Microduck — never yet on a physical duck.
 
 ## [Unreleased]
 
+### Changed
+
+- **The navigation lane is quack-nav's own client.** `nav_client.rs`
+  keeps its interface (probe, catalog, a tool call, the explorer's
+  question, one reconnect when the daemon restarts) and now runs on
+  `quack-nav-client`, the client crate quacknav ships on its protocol
+  crate: the wire is written once, in quacknav. The satellite says
+  `nav.hello` first and logs the daemon's protocol version, and a skew
+  with its own build; a daemon from before the hello still works. Tests
+  against a fake daemon that restarts under the lane.
+
 ### Added
 
 - **The voice turn's state on the Home Assistant device**: a `voice`

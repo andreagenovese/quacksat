@@ -10,6 +10,7 @@ description = "quacksat voice satellite core: audio capture, wake word, VAD, rob
 
 [dependencies]
 anyhow.workspace = true
+quack-nav-client.workspace = true
 duck-ipc-proto.workspace = true
 serde.workspace = true
 serde_json.workspace = true

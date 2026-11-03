@@ -12,10 +12,9 @@
 //!
 //! The wire is robotd's: NDJSON, JSON-RPC 2.0, one connection per lane.
 
-use std::io::{BufRead, BufReader, Write};
-use std::os::unix::net::UnixStream;
 use std::time::Duration;
 
+use quack_nav_client::{Client, Error};
 use serde_json::{Value, json};
 
 use crate::config::NavConfig;
@@ -36,38 +35,42 @@ pub struct Question {
 
 pub struct NavLane {
     socket: String,
-    stream: Option<UnixStream>,
-    next_id: u64,
+    /// The connection, opened on first use and again after the daemon
+    /// went away (it may be restarted under the satellite).
+    client: Option<Client>,
     /// The names the daemon answered with at startup.
     tools: Vec<Value>,
 }
 
 impl NavLane {
-    /// Ask the socket for its catalog. `None` when nothing answers —
+    /// Say hello and ask for the catalog. `None` when nothing answers —
     /// which is not an error: a satellite without navigation is a
-    /// satellite.
+    /// satellite. The daemon's protocol version is logged, and a skew
+    /// with this build's is said, never a reason to stop.
     pub fn probe(config: &NavConfig) -> Option<Self> {
         if !config.enabled {
             return None;
         }
-        let mut lane = NavLane {
-            socket: config.socket.clone(),
-            stream: None,
-            next_id: 1,
-            tools: Vec::new(),
-        };
-        match lane.request("nav.catalog", json!({})) {
-            Ok(Value::Array(tools)) => {
+        let mut lane = NavLane::unprobed(&config.socket);
+        let hello = lane.with_client(|c| c.hello("quacksat"));
+        match &hello {
+            Ok(h) => match quack_nav_client::proto::skew(quack_nav_client::API_VERSION, h.api_version) {
+                Some(skew) => tracing::info!(socket = %config.socket, daemon = %h.daemon_version, skew, "the navigation daemon said hello"),
+                None => tracing::info!(socket = %config.socket, daemon = %h.daemon_version, api_version = h.api_version, "the navigation daemon said hello"),
+            },
+            Err(e) => {
+                tracing::info!(socket = %config.socket, reason = %e, "no navigation daemon — the duck stays put");
+                return None;
+            }
+        }
+        match lane.with_client(|c| c.catalog()) {
+            Ok(tools) => {
                 tracing::info!(socket = %config.socket, tools = tools.len(), "the navigation daemon answered");
                 lane.tools = tools;
                 Some(lane)
             }
-            Ok(other) => {
-                tracing::warn!(socket = %config.socket, answer = %other, "the navigation socket answered something else");
-                None
-            }
             Err(e) => {
-                tracing::info!(socket = %config.socket, reason = %e, "no navigation daemon — the duck stays put");
+                tracing::warn!(socket = %config.socket, error = %e, "the navigation socket answered something else");
                 None
             }
         }
@@ -77,7 +80,7 @@ impl NavLane {
     /// announcer's own, which keeps asking whether the daemon is there
     /// (it may start after the satellite, or restart under it).
     pub fn unprobed(socket: &str) -> Self {
-        NavLane { socket: socket.to_owned(), stream: None, next_id: 1, tools: Vec::new() }
+        NavLane { socket: socket.to_owned(), client: None, tools: Vec::new() }
     }
 
     /// The daemon's catalog, as announced at startup.
@@ -94,7 +97,7 @@ impl NavLane {
     /// satellite between utterances: the daemon raises the question
     /// while it maps, and only the satellite can speak it.
     pub fn take_question(&mut self) -> Option<Question> {
-        let answer = self.request("nav.call", json!({"name": "nav.take_question", "args": {}})).ok()?;
+        let answer = self.with_client(|c| c.call("nav.take_question", json!({}))).ok()?;
         if answer.get("asking").and_then(Value::as_bool) != Some(true) {
             return None;
         }
@@ -113,53 +116,85 @@ impl NavLane {
 
     /// Execute one of the daemon's tools.
     pub fn call(&mut self, name: &str, args: &Value) -> Result<Value, String> {
-        self.request("nav.call", json!({"name": name, "args": args}))
-            .map_err(|e| format!("the navigation daemon: {e}"))
+        self.with_client(|c| c.call(name, args.clone())).map_err(|e| match e {
+            Error::Daemon { message, .. } => message,
+            other => format!("the navigation daemon: {other}"),
+        })
     }
 
-    fn connect(&mut self) -> Result<&mut UnixStream, String> {
-        if self.stream.is_none() {
-            let stream = UnixStream::connect(&self.socket).map_err(|e| e.to_string())?;
-            stream.set_read_timeout(Some(CALL_TIMEOUT)).map_err(|e| e.to_string())?;
-            stream.set_write_timeout(Some(CALL_TIMEOUT)).map_err(|e| e.to_string())?;
-            self.stream = Some(stream);
-        }
-        Ok(self.stream.as_mut().expect("just connected"))
-    }
-
-    fn request(&mut self, method: &str, params: Value) -> Result<Value, String> {
-        let id = self.next_id;
-        self.next_id += 1;
-        let line = json!({"jsonrpc": "2.0", "id": id, "method": method, "params": params}).to_string();
-        // One retry: the daemon may have been restarted under us.
+    /// One exchange on the connection, opened on demand; once more on a
+    /// fresh connection when the old one broke (the daemon restarted).
+    fn with_client<T>(&mut self, mut f: impl FnMut(&mut Client) -> Result<T, Error>) -> Result<T, Error> {
         for attempt in 0..2 {
-            let result = (|| -> Result<Value, String> {
-                let stream = self.connect()?;
-                stream.write_all(line.as_bytes()).map_err(|e| e.to_string())?;
-                stream.write_all(b"\n").map_err(|e| e.to_string())?;
-                stream.flush().map_err(|e| e.to_string())?;
-                let mut reply = String::new();
-                let mut reader = BufReader::new(stream.try_clone().map_err(|e| e.to_string())?);
-                reader.read_line(&mut reply).map_err(|e| e.to_string())?;
-                if reply.is_empty() {
-                    return Err("the lane closed".into());
-                }
-                let value: Value = serde_json::from_str(&reply).map_err(|e| e.to_string())?;
-                if let Some(error) = value.get("error") {
-                    let message = error.get("message").and_then(Value::as_str).unwrap_or("refused");
-                    return Err(message.to_string());
-                }
-                Ok(value.get("result").cloned().unwrap_or(Value::Null))
-            })();
-            match result {
-                Ok(value) => return Ok(value),
-                Err(e) if attempt == 0 => {
-                    self.stream = None;
+            if self.client.is_none() {
+                self.client = Some(Client::connect_with(&self.socket, CALL_TIMEOUT)?);
+            }
+            match f(self.client.as_mut().expect("just connected")) {
+                Err(Error::Io(e)) if attempt == 0 => {
+                    self.client = None;
                     tracing::debug!(error = %e, "the navigation lane dropped; reconnecting");
                 }
-                Err(e) => return Err(e),
+                other => return other,
             }
         }
         unreachable!("the loop returns on both arms")
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::io::{BufRead, BufReader, Write};
+    use std::os::unix::net::UnixListener;
+
+    /// A quack-navd that answers the hello, the catalog, one tool and a
+    /// pending question, and closes each connection after `per_conn`
+    /// answers — the daemon restarting under the satellite.
+    fn fake(dir: &tempfile::TempDir, per_conn: usize) -> String {
+        let path = dir.path().join("nav.sock");
+        let listener = UnixListener::bind(&path).unwrap();
+        std::thread::spawn(move || {
+            for stream in listener.incoming().flatten() {
+                let mut out = stream.try_clone().unwrap();
+                for line in BufReader::new(stream).lines().map_while(Result::ok).take(per_conn) {
+                    let r: Value = serde_json::from_str(&line).unwrap();
+                    let id = r["id"].clone();
+                    let result = match (r["method"].as_str().unwrap(), r["params"]["name"].as_str()) {
+                        ("nav.hello", _) => json!({"api_version": 5, "daemon_version": "test", "revision": null, "methods": [], "events": []}),
+                        ("nav.catalog", _) => json!([{"name": "robot.go_to"}, {"name": "nav.take_question"}]),
+                        ("nav.call", Some("nav.take_question")) => json!({"asking": true, "phrase": "Where are we?", "pose": {"x": 1.0, "y": 2.0, "yaw": 0.5}}),
+                        ("nav.call", Some("robot.go_to")) => {
+                            writeln!(out, "{}", json!({"jsonrpc": "2.0", "id": id, "error": {"code": -32000, "message": "no place `moon`"}})).unwrap();
+                            continue;
+                        }
+                        _ => json!({"ok": true}),
+                    };
+                    writeln!(out, "{}", json!({"jsonrpc": "2.0", "id": id, "result": result})).unwrap();
+                }
+            }
+        });
+        path.to_str().unwrap().to_owned()
+    }
+
+    #[test]
+    fn the_lane_says_hello_reads_the_catalog_calls_and_survives_a_restart() {
+        let dir = tempfile::tempdir().unwrap();
+        // Two answers a connection: the hello and the catalog on the first,
+        // every later exchange on a connection the lane must open again.
+        let socket = fake(&dir, 2);
+        let mut lane = NavLane::probe(&NavConfig { enabled: true, socket }).expect("the daemon answers");
+        assert!(lane.handles("robot.go_to") && !lane.handles("robot.fly"));
+        assert_eq!(lane.call("robot.map_status", &json!({})).unwrap()["ok"], true);
+        let q = lane.take_question().expect("a question");
+        assert_eq!((q.phrase.as_str(), q.pose), ("Where are we?", Some((1.0, 2.0, 0.5))));
+        assert_eq!(lane.call("robot.go_to", &json!({"place": "moon"})).unwrap_err(), "no place `moon`");
+    }
+
+    #[test]
+    fn no_daemon_is_no_navigation() {
+        let dir = tempfile::tempdir().unwrap();
+        let socket = dir.path().join("none.sock").to_str().unwrap().to_owned();
+        assert!(NavLane::probe(&NavConfig { enabled: true, socket }).is_none());
+        assert!(NavLane::probe(&NavConfig { enabled: false, socket: "/x".into() }).is_none());
     }
 }

@@ -100,8 +100,10 @@ del Microduck. La validazione sul robot è in attesa — dicembre 2026.
   sonda quel socket all'avvio: se un demone risponde, i suoi tool vengono
   annunciati accanto a quelli del satellite; se non risponde nessuno, la
   papera ascolta e risponde ma non può essere mandata da nessuna parte, e
-  lo dice. I due repo non condividono codice — solo il protocollo di
-  robotd — quindi nessuno dei due va clonato per installare l'altro. Cosa
+  lo dice. Il satellite gli parla con il crate client di quack-nav
+  (`quack-nav-client`, sul suo crate di protocollo), così il filo è scritto una
+  volta sola, in quacknav; saluta per primo e registra la versione del
+  protocollo del demone. Cosa
   sa fare la navigazione, e tre settimane di misure sul gemello MuJoCo,
   sono documentati in quel repo.
 - Una pagina nel browser per i demoni della papera è un terzo repo,

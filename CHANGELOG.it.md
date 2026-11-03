@@ -12,6 +12,18 @@ MuJoCo del Microduck — mai ancora su un'anatra fisica.
 
 ## [Unreleased]
 
+### Modificato
+
+- **La corsia della navigazione è il client di quack-nav.** `nav_client.rs`
+  tiene la sua interfaccia (sonda, catalogo, una chiamata a un tool, la
+  domanda dell'esploratore, una riconnessione quando il demone si
+  riavvia) e ora gira su `quack-nav-client`, il crate client che quacknav
+  distribuisce sul suo crate di protocollo: il filo è scritto una volta
+  sola, in quacknav. Il satellite manda per primo `nav.hello` e registra
+  la versione del protocollo del demone, e una differenza con la propria
+  build; un demone di prima dell'hello funziona ancora. Test contro un
+  finto demone che si riavvia sotto la corsia.
+
 ### Aggiunto
 
 - **Lo stato del turno vocale sul dispositivo Home Assistant**: un

@@ -825,6 +825,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "quack-nav-client"
+version = "0.3.0-rc3"
+dependencies = [
+ "quack-nav-proto",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "quack-nav-proto"
+version = "0.3.0-rc3"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "quacksat"
 version = "0.1.0-rc2"
 dependencies = [
@@ -887,6 +904,7 @@ dependencies = [
  "anyhow",
  "duck-ipc-proto",
  "hound",
+ "quack-nav-client",
  "serde",
  "serde_json",
  "tempfile",
