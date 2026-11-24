@@ -141,8 +141,9 @@ del Microduck. La validazione sul robot è in attesa — dicembre 2026.
   aperto per tre secondi qualunque cosa senta — se parli, aspetta la fine
   della frase. Trovato parlandoci: prima il turno si chiudeva sul quack e
   il trascrittore rispondeva al silenzio con un'allucinazione.
-- Pin su microduck `daemon-v0.14.4` (2026-09-23): compila ed è testato
-  contro la release corrente. Dalla 0.14 le skill di un robot sono sua
+- Pin su microduck `daemon-v0.21.1` (2026-11-24, la release su cui è
+  fissato quacknav; la suite passa anche contro `daemon-v0.23.1`).
+  Dalla 0.14 le skill di un robot sono sua
   config, quindi `robot.skill` annuncia e fa rispettare la lista che il
   robot riporta (`robot.skills`) invece di cinque nomi compilati dentro —
   riletta ogni volta che la lane delle richieste si riaggancia, cosa che

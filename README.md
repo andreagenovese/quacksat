@@ -135,8 +135,9 @@ twin of the Microduck. On-robot validation is pending — December 2026.
   it hears — speech is waited out to its end. Found by talking to it:
   before this, a turn closed on the quack and the transcriber answered
   the silence with a hallucination.
-- Pinned to microduck `daemon-v0.14.4` (2026-09-23): builds and tested
-  against the current release. Since 0.14 a robot's skills are its own
+- Pinned to microduck `daemon-v0.21.1` (2026-11-24, the release
+  quacknav is pinned to; the suite also passes against
+  `daemon-v0.23.1`). Since 0.14 a robot's skills are its own
   config, so `robot.skill` announces and enforces the list the robot
   reports (`robot.skills`) rather than five names compiled in — re-read
   whenever the request lane is dialled again, which it now is: one

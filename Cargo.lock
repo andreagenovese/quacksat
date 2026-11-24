@@ -217,8 +217,8 @@ checksum = "75b325c5dbd37f80359721ad39aca5a29fb04c89279657cffdda8736d0c0b9d2"
 
 [[package]]
 name = "duck-ipc-proto"
-version = "0.14.4"
-source = "git+https://github.com/pollen-robotics/microduck.git?tag=daemon-v0.14.4#a04e5242722c34a7ce9f8b04805d76830c7d4e33"
+version = "0.21.1"
+source = "git+https://github.com/pollen-robotics/microduck.git?tag=daemon-v0.21.1#094d4bb4af31ec181156e1ea772437fdd7a55978"
 dependencies = [
  "libc",
  "semver",

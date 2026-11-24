@@ -13,6 +13,13 @@ MuJoCo twin of the Microduck — never yet on a physical duck.
 
 ### Changed
 
+- **Pinned to microduck `daemon-v0.21.1`** (from `daemon-v0.14.4`; API
+  34 → 61), the release quacknav is pinned to. Nothing changes for the
+  satellite: the head's new `alpha` is left to robotd's own rate, and
+  the state's new fields are not read. Tested live on a Mac against a
+  `robotd --fake` at the tag and quacknav's `quack-navd` 0.3.0-rc3; the
+  suite also passes against `daemon-v0.23.1`. Written up in
+  `docs/study/microduck-ipc-and-packaging.md`.
 - **The navigation lane is quack-nav's own client.** `nav_client.rs`
   keeps its interface (probe, catalog, a tool call, the explorer's
   question, one reconnect when the daemon restarts) and now runs on

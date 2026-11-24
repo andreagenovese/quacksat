@@ -20,7 +20,7 @@ authors = ["Andrea Genovese <info@rstonline.it>"]
 [workspace.dependencies]
 # Pinned to the release running on the board; bump deliberately (ADR 0001,
 # docs/study/microduck-ipc-and-packaging.md).
-duck-ipc-proto = { git = "https://github.com/pollen-robotics/microduck.git", tag = "daemon-v0.14.4" }
+duck-ipc-proto = { git = "https://github.com/pollen-robotics/microduck.git", tag = "daemon-v0.21.1" }
 anyhow = "1"
 # quack-navd's client, on its protocol crate (the navigation is its own daemon, ADR 0006).
 quack-nav-client = { path = "../quack-nav/quack-nav-client" }

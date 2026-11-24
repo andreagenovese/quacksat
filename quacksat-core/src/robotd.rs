@@ -261,39 +261,25 @@ mod tests {
     use super::*;
     use std::os::unix::net::UnixListener;
 
+    /// A state as robotd sends it, with the fields the wire requires and
+    /// nothing else: upstream adds fields at every release, each with a
+    /// default, and the satellite reads none of them.
     fn state_fixture() -> proto::RobotState {
-        proto::RobotState {
-            t: 1.5,
-            movement: proto::MoveState {
-                requested: [0.0; 3],
-                applied: [0.0; 3],
-                limited_by: vec!["deadman".to_string()],
+        serde_json::from_value(serde_json::json!({
+            "t": 1.5,
+            "move": {
+                "requested": [0.0, 0.0, 0.0],
+                "applied": [0.0, 0.0, 0.0],
+                "limited_by": ["deadman"],
             },
-            head: [0.0; 4],
-            policy: "held".to_string(),
-            safety: proto::SafetyState {
-                fallen: false,
-                limp: true,
-                gravity: [0.0, 0.0, -1.0],
-                gain: None,
-            },
-            control_loop: proto::LoopState {
-                hz: 50.0,
-                missed: 0,
-            },
-            joints: vec![0.0; 15],
-            targets: vec![0.0; 15],
-            odom: proto::OdomState::default(),
-            theremin: None,
-            chorale: None,
-            // Since daemon 0.14 (API v24/v25): the mapper's clock and
-            // poses. The satellite reads none of them — the fixture
-            // carries them because the struct is exhaustive.
-            t_ns: 0,
-            imu: None,
-            frames: None,
-            skeleton: Vec::new(),
-        }
+            "head": [0.0, 0.0, 0.0, 0.0],
+            "policy": "held",
+            "safety": {"fallen": false, "limp": true, "gravity": [0.0, 0.0, -1.0]},
+            "loop": {"hz": 50.0, "missed": 0},
+            "joints": vec![0.0; 15],
+            "targets": vec![0.0; 15],
+        }))
+        .expect("the fixture is a state robotd could send")
     }
 
     #[test]

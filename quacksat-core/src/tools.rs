@@ -299,6 +299,7 @@ pub fn execute(name: &str, args: &Value, robot: &mut Robot) -> Result<Value, Str
                 head_pitch: clamp(number(args, "pitch"), MAX_HEAD_PITCH_RAD),
                 head_yaw: clamp(number(args, "yaw"), MAX_HEAD_YAW_RAD),
                 head_roll: clamp(number(args, "roll"), MAX_HEAD_ROLL_RAD),
+                alpha: None,
             };
             // Head is a persistent slot in robotd and deliberately not
             // deadmanned: one notification is enough.

@@ -3,7 +3,8 @@
 Source: `pollen-robotics/microduck` @ clone of 2026-08-31 (workspace
 v0.10.0, edition 2024, rust-version 1.89), re-read against
 `daemon-v0.14.4` on 2026-09-23 — see "The 0.10 → 0.14 alignment" at the
-end, which is what the pin says today. Companion notes:
+end — and against `daemon-v0.21.1` on 2026-11-24, "The 0.14 → 0.21
+alignment" after it, which is what the pin says today. Companion notes:
 `microduck-client-pattern.md`, `microduck-speaker-path.md`,
 `microduck-mic-path.md`.
 
@@ -203,3 +204,39 @@ is the gait `[gait]` will be trimmed against, and the only numbers we
 have for it are the twin's (gains 1.63/1.58, `yaw_max` 1.7 — see
 `gait.rs`); the shipped config still corrects nothing, which is the right
 default for a board nobody has measured yet.
+
+## The 0.14 → 0.21 alignment (2026-11-24)
+
+Upstream went from `daemon-v0.14.4` to `daemon-v0.21.1`: 663 commits,
+`API_VERSION` 34 → 61, and `duck-ipc-proto` nearly doubled (+2.9k lines,
+two new modules, `led` and `vetbook`). The pin follows quacknav's, which
+moved to this tag on 2026-11-13: the two daemons sit on one board beside
+one robotd, and one tag between them is one thing less to reason about.
+
+What reached the satellite, by compiling and running the suite against
+the new tag:
+
+- **`HeadParams` gained `alpha`** (API v60): how fast the head glides to
+  this one target, absent meaning robotd's shared `[control] head_alpha`.
+  The two places that build a head target (`robot.head`, the thinking
+  cue) send none, so the head moves as it did.
+- **`RobotState`, `MoveState` and `SafetyState` gained fields again**
+  (`velocities`, `currents_ma`, `impact_guard`, `laser`, `soccer`,
+  `autonomous`, `hearing`; `source`; `picked_up`), every one with a
+  default. The satellite reads none of them, and once more only the
+  exhaustive test fixture broke. It is now the JSON a robotd sends, with
+  the required fields alone, so the next release's fields do not reach it.
+- Nothing else: the calls we send and the results we read are unchanged.
+
+Live on the Mac the same day (`robotd --fake` built at the tag, the
+`quack-navd` of quacknav 0.3.0-rc3, the `direct` backend driven over its
+MCP endpoint): the robot listed its five skills, `robot.head`,
+`robot.look`, `robot.state` and a timed `robot.move` answered, a skill
+was refused by the robot ("the policy is not driving") and a name
+outside its list before the wire; the navigation said hello at protocol
+v5 and announced fifteen tools, which answered (a fake robot has no map,
+and the daemon says so); robotd and quack-navd were each killed and
+restarted under the satellite, and the next call found them again.
+
+The suite also passes unchanged against `daemon-v0.23.1` (API 68), the
+newest release that day; the pin stays with quacknav's until both move.

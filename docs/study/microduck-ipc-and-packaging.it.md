@@ -3,7 +3,9 @@
 Fonte: `pollen-robotics/microduck` @ clone del 2026-08-31 (workspace
 v0.10.0, edition 2024, rust-version 1.89), riletto contro
 `daemon-v0.14.4` il 2026-09-23 — vedi "L'allineamento 0.10 → 0.14" in
-fondo, che è ciò che dice il pin oggi. Note complementari:
+fondo — e contro `daemon-v0.21.1` il 2026-11-24, "L'allineamento
+0.14 → 0.21" subito dopo, che è ciò che dice il pin oggi. Note
+complementari:
 `microduck-client-pattern.md`, `microduck-speaker-path.md`,
 `microduck-mic-path.md`.
 
@@ -220,3 +222,45 @@ quella la gait contro cui `[gait]` sarà trimmato, e gli unici numeri che
 abbiamo sono quelli del gemello (gain 1.63/1.58, `yaw_max` 1.7 — vedi
 `gait.rs`); la config distribuita non corregge ancora nulla, che è il
 default giusto per una board che nessuno ha ancora misurato.
+
+## L'allineamento 0.14 → 0.21 (2026-11-24)
+
+Upstream è passato da `daemon-v0.14.4` a `daemon-v0.21.1`: 663 commit,
+`API_VERSION` 34 → 61, e `duck-ipc-proto` è quasi raddoppiato (+2,9k
+righe, due moduli nuovi, `led` e `vetbook`). Il pin segue quello di
+quacknav, passato a questo tag il 2026-11-13: i due demoni stanno su una
+sola scheda accanto a un solo robotd, e un tag solo tra i due è una cosa
+in meno su cui ragionare.
+
+Cosa è arrivato al satellite, compilando e facendo girare la suite contro
+il nuovo tag:
+
+- **`HeadParams` ha un campo `alpha`** (API v60): quanto in fretta la
+  testa raggiunge questo singolo bersaglio; assente vuol dire
+  `[control] head_alpha` di robotd, quello condiviso. I due punti che
+  costruiscono un bersaglio per la testa (`robot.head`, il gesto del
+  pensare) non lo mandano, quindi la testa si muove come prima.
+- **`RobotState`, `MoveState` e `SafetyState` hanno di nuovo campi in
+  più** (`velocities`, `currents_ma`, `impact_guard`, `laser`, `soccer`,
+  `autonomous`, `hearing`; `source`; `picked_up`), ognuno con un default.
+  Il satellite non ne legge nessuno, e ancora una volta si è rotta solo
+  la fixture esaustiva dei test. Ora è il JSON che un robotd manda, con i
+  soli campi obbligatori, così i campi della prossima release non la
+  toccano.
+- Nient'altro: le chiamate che mandiamo e i risultati che leggiamo sono
+  invariati.
+
+Dal vivo sul Mac lo stesso giorno (`robotd --fake` compilato al tag, il
+`quack-navd` di quacknav 0.3.0-rc3, il backend `direct` guidato dal suo
+endpoint MCP): il robot ha elencato le sue cinque skill, `robot.head`,
+`robot.look`, `robot.state` e un `robot.move` a tempo hanno risposto, una
+skill è stata rifiutata dal robot ("the policy is not driving") e un nome
+fuori dalla sua lista prima del filo; la navigazione ha detto hello al
+protocollo v5 e annunciato quindici tool, che hanno risposto (un robot
+finto non ha mappa, e il demone lo dice); robotd e quack-navd sono stati
+uccisi e riavviati sotto il satellite, uno alla volta, e la chiamata
+successiva li ha ritrovati.
+
+La suite passa invariata anche contro `daemon-v0.23.1` (API 68), la
+release più recente quel giorno; il pin resta con quello di quacknav
+finché non si muovono entrambi.

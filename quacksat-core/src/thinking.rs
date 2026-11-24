@@ -91,6 +91,7 @@ impl ThinkingPose {
             head_pitch: 0.0,
             head_yaw: SWAY_YAW * f64::from(phase.sin()),
             head_roll: TILT_ROLL,
+            alpha: None,
         };
         if notify_head(control, params) {
             if !self.swaying {

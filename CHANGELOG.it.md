@@ -14,6 +14,13 @@ MuJoCo del Microduck — mai ancora su un'anatra fisica.
 
 ### Modificato
 
+- **Pin su microduck `daemon-v0.21.1`** (da `daemon-v0.14.4`; API
+  34 → 61), la release su cui è fissato quacknav. Per il satellite non
+  cambia nulla: il nuovo `alpha` della testa è lasciato alla velocità di
+  robotd, e i campi nuovi dello stato non vengono letti. Provato dal
+  vivo su un Mac contro un `robotd --fake` al tag e il `quack-navd`
+  0.3.0-rc3 di quacknav; la suite passa anche contro `daemon-v0.23.1`.
+  Raccontato in `docs/study/microduck-ipc-and-packaging.md`.
 - **La corsia della navigazione è il client di quack-nav.** `nav_client.rs`
   tiene la sua interfaccia (sonda, catalogo, una chiamata a un tool, la
   domanda dell'esploratore, una riconnessione quando il demone si

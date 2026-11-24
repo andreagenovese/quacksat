@@ -21,7 +21,7 @@ quacksat is pinned to, and start it on a short socket path (macOS caps
 a unix socket path at about a hundred characters):
 
 ```sh
-git clone --branch daemon-v0.14.4 https://github.com/pollen-robotics/microduck.git
+git clone --branch daemon-v0.21.1 https://github.com/pollen-robotics/microduck.git
 cd microduck && cargo build --release -p robotd
 mkdir -p /tmp/qs && target/release/robotd --fake --socket /tmp/qs/robotd.sock
 ```

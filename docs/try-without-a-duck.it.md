@@ -23,7 +23,7 @@ fissato quacksat, e avvialo su un percorso di socket corto (macOS limita
 il percorso di un socket unix a circa cento caratteri):
 
 ```sh
-git clone --branch daemon-v0.14.4 https://github.com/pollen-robotics/microduck.git
+git clone --branch daemon-v0.21.1 https://github.com/pollen-robotics/microduck.git
 cd microduck && cargo build --release -p robotd
 mkdir -p /tmp/qs && target/release/robotd --fake --socket /tmp/qs/robotd.sock
 ```
