@@ -29,7 +29,9 @@ MuJoCo del Microduck — mai ancora su un'anatra fisica.
   sola, in quacknav. Il satellite manda per primo `nav.hello` e registra
   la versione del protocollo del demone, e una differenza con la propria
   build; un demone di prima dell'hello funziona ancora. Test contro un
-  finto demone che si riavvia sotto la corsia.
+  finto demone che si riavvia sotto la corsia. Il crate client viene dal
+  main di quacknav su GitHub a un commit fisso, così la CI compila senza
+  una copia locale.
 
 ### Aggiunto
 

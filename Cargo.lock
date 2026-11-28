@@ -827,6 +827,7 @@ dependencies = [
 [[package]]
 name = "quack-nav-client"
 version = "0.3.0-rc3"
+source = "git+https://github.com/andreagenovese/quacknav?rev=8ae6f8fa33aac2b35ad9dd5287fdacb0d35e37ce#8ae6f8fa33aac2b35ad9dd5287fdacb0d35e37ce"
 dependencies = [
  "quack-nav-proto",
  "serde",
@@ -836,6 +837,7 @@ dependencies = [
 [[package]]
 name = "quack-nav-proto"
 version = "0.3.0-rc3"
+source = "git+https://github.com/andreagenovese/quacknav?rev=8ae6f8fa33aac2b35ad9dd5287fdacb0d35e37ce#8ae6f8fa33aac2b35ad9dd5287fdacb0d35e37ce"
 dependencies = [
  "serde",
  "serde_json",

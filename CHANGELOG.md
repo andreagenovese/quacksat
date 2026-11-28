@@ -27,7 +27,9 @@ MuJoCo twin of the Microduck — never yet on a physical duck.
   crate: the wire is written once, in quacknav. The satellite says
   `nav.hello` first and logs the daemon's protocol version, and a skew
   with its own build; a daemon from before the hello still works. Tests
-  against a fake daemon that restarts under the lane.
+  against a fake daemon that restarts under the lane. The client crate
+  comes from quacknav's main on GitHub at a fixed commit, so CI builds
+  without a local checkout.
 
 ### Added
 

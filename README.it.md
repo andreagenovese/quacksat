@@ -103,7 +103,9 @@ del Microduck. La validazione sul robot è in attesa — dicembre 2026.
   lo dice. Il satellite gli parla con il crate client di quack-nav
   (`quack-nav-client`, sul suo crate di protocollo), così il filo è scritto una
   volta sola, in quacknav; saluta per primo e registra la versione del
-  protocollo del demone. Cosa
+  protocollo del demone. Il crate viene dal main di quacknav su GitHub al
+  commit che `Cargo.toml` indica (un `[patch]` lì lo compila da una copia
+  locale). Cosa
   sa fare la navigazione, e tre settimane di misure sul gemello MuJoCo,
   sono documentati in quel repo.
 - Una pagina nel browser per i demoni della papera è un terzo repo,

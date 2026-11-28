@@ -98,7 +98,9 @@ twin of the Microduck. On-robot validation is pending — December 2026.
   and answers but cannot be sent anywhere, and says so. The satellite
   speaks to it through quack-nav's own client crate (`quack-nav-client`,
   on its protocol crate), so the wire is written once, in quacknav; it
-  says hello first and logs the daemon's protocol version What the navigation does, and three weeks of
+  says hello first and logs the daemon's protocol version. The crate comes
+  from quacknav's main on GitHub at the commit `Cargo.toml` names (a
+  `[patch]` there builds against a local checkout). What the navigation does, and three weeks of
   measurements on the MuJoCo twin, are documented in that repo.
 - A browser page for the duck's daemons is a third repo,
   [quack-control](https://github.com/andreagenovese/quack-control): the
